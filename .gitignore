@@ -1,0 +1,31 @@
+# CLion IDE 配置文件夹
+.idea/
+
+# CMake 生成的编译目录
+cmake-build-debug/
+cmake-build-release/
+build/
+
+# 编译生成的二进制文件
+*.exe
+*.out
+*.app
+*.o
+*.obj
+*.so
+*.dll
+*.dylib
+
+# 临时文件
+*.log
+*.tmp
+*.temp
+*.swp
+*~
+
+# 编译器生成的依赖文件
+*.d
+
+
+.DS_Store
+*.bak
