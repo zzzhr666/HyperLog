@@ -1,5 +1,5 @@
 # CMake 构建目录（假设你的构建目录叫 cmake-build-debug-window 和 cmake-build-debug-wsl）
-cmake-build-debug-window/
+cmake-build-debug-windows/
 cmake-build-debug-wsl/
 
 # CMake 临时文件和缓存
@@ -34,3 +34,4 @@ Makefile
 
 # 其他
 .DS_Store
+/.clang-format

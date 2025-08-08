@@ -58,10 +58,7 @@ namespace logger {
 
         [[nodiscard]] MmapAuxHeader* Header_() const;
 
-
     private:
-
-
         filepath file_path_;
         void* handle_;
         size_t capacity_;

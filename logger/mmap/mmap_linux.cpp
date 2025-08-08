@@ -38,4 +38,3 @@ void logger::MmapAux::Sync_() {
         msync(handle_, capacity_, MS_SYNC);
     }
 }
-
