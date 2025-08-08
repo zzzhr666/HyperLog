@@ -1,31 +1,37 @@
-# CLion IDE 配置文件夹
+# CMake 构建目录（假设你的构建目录叫 cmake-build-debug-window 和 cmake-build-debug-wsl）
+cmake-build-debug-windows/
+cmake-build-debug-wsl/
+
+# CMake 临时文件和缓存
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+*.ninja
+.ninja_deps
+.ninja_log
+
+# CLion 生成的文件
 .idea/
+*.iml
 
-# CMake 生成的编译目录
-cmake-build-debug/
-cmake-build-release/
-build/
-
-# 编译生成的二进制文件
-*.exe
-*.out
-*.app
+# 编译生成的二进制文件和库
 *.o
 *.obj
 *.so
+*.a
 *.dll
-*.dylib
+*.exe
+
+# 测试输出和日志文件
+*.log
 
 # 临时文件
-*.log
 *.tmp
-*.temp
-*.swp
 *~
+*.swp
 
-# 编译器生成的依赖文件
-*.d
-
-
+# 其他
 .DS_Store
-*.bak
+/.clang-format
