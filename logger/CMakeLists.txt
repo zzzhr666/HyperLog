@@ -23,13 +23,13 @@ set(SRCS
 # 打印一下当前链接库信息，调试用
 message(STATUS "logger LIBS=${LIBS}")
 
-# 添加静态库目标
+
 add_library(logger STATIC ${SRCS})
 
-# 设置 C++20 和其他编译设置
+
 target_compile_features(logger PUBLIC cxx_std_20)
 
-# 设置头文件路径（推荐写法）
+
 target_include_directories(logger
         PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}     # logger/
@@ -37,7 +37,7 @@ target_include_directories(logger
 )
 
 # 设置平台相关的库链接
-target_link_libraries(logger PRIVATE ${LIBS})
+target_link_libraries(logger PRIVATE ${LIBS} fmt)
 
 # 可选：设置预处理宏（如果有 ENABLE_LOG 等）
 target_compile_definitions(logger PRIVATE ENABLE_LOG=1)

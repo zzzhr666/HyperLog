@@ -118,7 +118,7 @@ using byte2bit = std::ratio<1,8>;
 using kilo = std::ratio<1024L>;
 using mega = std::ratio<1024L * 1024L>;
 using giga = std::ratio<1024L * 1024L * 1024L>;
-using tera = std::ratio<1024L * 1024L * 1024L * 1024L>;
+using tera = std::ratio<1024L * 1024L * 1024L * 1024LL>;
 
 using Bits = Space<std::size_t,byte2bit>;
 using Bytes = Space<std::size_t>;
