@@ -13,11 +13,16 @@ elseif (CMAKE_SYSTEM_NAME STREQUAL "Windows")
 else ()
     message(FATAL_ERROR "Unsupported platform: ${CMAKE_SYSTEM_NAME}")
 endif ()
+set(FMT_SRCS formatter/default_formatter.cpp)
+set(SINKS_SRC sinks/console_sinks.cpp)
 
 # 所有源文件集合
 set(SRCS
         ${MMAP_SRCS}
         ${UTIL_SRCS}
+        ${FMT_SRCS}
+        ${SINKS_SRC}
+        log_handle.cpp
 )
 
 # 打印一下当前链接库信息，调试用
@@ -37,7 +42,7 @@ target_include_directories(logger
 )
 
 # 设置平台相关的库链接
-target_link_libraries(logger PRIVATE ${LIBS} fmt)
+target_link_libraries(logger PRIVATE ${LIBS} PUBLIC fmt)
 
 # 可选：设置预处理宏（如果有 ENABLE_LOG 等）
 target_compile_definitions(logger PRIVATE ENABLE_LOG=1)

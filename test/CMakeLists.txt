@@ -3,6 +3,9 @@ enable_testing()
 add_executable(mmap_test
         test_mmap.cpp
         test_space.cpp
+        test_formatter.cpp
+        test_sinks.cpp
+        test_log_handle.cpp
 )
 
 target_include_directories(mmap_test PRIVATE
