@@ -14,9 +14,10 @@ constexpr bool enable_internal_log = INTERNAL_LOG;
 
 template <typename... Args>
 void internal_log(logger::LogLevel level,
-                         std::string_view format_str,
-                         Args&&... args,
-                         logger::SourceLocation location = logger::SourceLocation()) {
+                         logger::SourceLocation location,
+                         fmt::format_string<Args...> format_str,
+                         Args&&... args
+                         ) {
     if constexpr (enable_internal_log) {
         auto now = std::chrono::system_clock::now();
         std::string time_str = fmt::format("{:%Y-%m-%d %H:%M:%S}", now);
@@ -32,8 +33,10 @@ void internal_log(logger::LogLevel level,
 
 
 
-#define LOG_INFO(...) internal_log(logger::LogLevel::kInfo,__VA_ARGS__)
-#define LOG_DEBUG(...) internal_log(logger::LogLevel::kDebug,__VA_ARGS__)
-#define LOG_ERROR(...) internal_log(logger::LogLevel::kError,__VA_ARGS__)
+
+
+#define LOG_INFO(...) internal_log(logger::LogLevel::kInfo,logger::SourceLocation(),__VA_ARGS__)
+#define LOG_DEBUG(...) internal_log(logger::LogLevel::kDebug,logger::SourceLocation(),__VA_ARGS__)
+#define LOG_ERROR(...) internal_log(logger::LogLevel::kError,logger::SourceLocation(),__VA_ARGS__)
 
 
