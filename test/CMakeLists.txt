@@ -7,7 +7,8 @@ add_executable(mmap_test
 #        test_sinks.cpp
 #        test_log_handle.cpp
 #        test_threadpool.cpp
-        test_internal_log.cpp
+#        test_internal_log.cpp
+        test_context.cpp
 )
 
 target_include_directories(mmap_test PRIVATE

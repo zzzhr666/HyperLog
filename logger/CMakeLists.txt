@@ -15,7 +15,7 @@ else ()
 endif ()
 set(FMT_SRCS formatter/default_formatter.cpp)
 set(SINKS_SRC sinks/console_sinks.cpp)
-set(CTX_SRCS context/threadpool.cpp)
+set(CTX_SRCS context/threadpool.cpp context/executor.cpp context/context.cpp)
 # 所有源文件集合
 set(SRCS
         ${MMAP_SRCS}
