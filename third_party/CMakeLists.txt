@@ -10,5 +10,6 @@ target_compile_definitions(fmt INTERFACE FMT_HEADER_ONLY)
 
 
 add_subdirectory(${THIRD_PARTY_DIR}/gtest)
-
+add_subdirectory(zlib)
+add_subdirectory(zstd/build/cmake)
 

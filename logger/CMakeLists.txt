@@ -16,6 +16,7 @@ endif ()
 set(FMT_SRCS formatter/default_formatter.cpp)
 set(SINKS_SRC sinks/console_sinks.cpp)
 set(CTX_SRCS context/threadpool.cpp context/executor.cpp context/context.cpp)
+set(CPRS_SRCS compress/zlib_compress.cpp)
 # 所有源文件集合
 set(SRCS
         ${MMAP_SRCS}
@@ -23,7 +24,9 @@ set(SRCS
         ${FMT_SRCS}
         ${SINKS_SRC}
         ${CTX_SRCS}
+        ${CPRS_SRCS}
         log_handle.cpp
+        log_factory.cpp
 )
 
 # 打印一下当前链接库信息，调试用
