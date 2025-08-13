@@ -8,15 +8,15 @@ add_executable(mmap_test
 #        test_log_handle.cpp
 #        test_threadpool.cpp
 #        test_internal_log.cpp
-#        test_context.cpp
-        test_compress.cpp
+        test_context.cpp
+#        test_compress.cpp
 )
 
 target_include_directories(mmap_test PRIVATE
         ${PROJECT_SOURCE_DIR}/logger
 )
 
-target_link_libraries(mmap_test PRIVATE gtest gtest_main logger Threads::Threads zlib)
+target_link_libraries(mmap_test PRIVATE gtest gtest_main logger Threads::Threads zlib libzstd_shared)
 target_compile_definitions(mmap_test PRIVATE INTERNAL_LOG=true)
 
 add_test(NAME mmap_test COMMAND mmap_test)

@@ -29,6 +29,8 @@ Context::Context()
     : executor_manager_(std::make_unique<ExecutorManager>()) {
 }
 
+Context::~Context() = default;
+
 Executor* Context::GetExecutor() {
     return executor_manager_->GetExecutor();
 }

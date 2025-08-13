@@ -9,8 +9,8 @@ class ExecutorManager;
 class Context {
 public:
     static Context* GetInstance() {
-        static auto instance = new Context();
-        return instance;
+        static Context instance;
+        return &instance;
     }
 
     Executor* GetExecutor();
@@ -19,6 +19,7 @@ public:
 
     Context(const Context&) = delete;
     Context& operator=(const Context&) = delete;
+    ~Context();
 
 
 

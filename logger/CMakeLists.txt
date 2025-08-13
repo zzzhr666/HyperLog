@@ -16,7 +16,7 @@ endif ()
 set(FMT_SRCS formatter/default_formatter.cpp)
 set(SINKS_SRC sinks/console_sinks.cpp)
 set(CTX_SRCS context/threadpool.cpp context/executor.cpp context/context.cpp)
-set(CPRS_SRCS compress/zlib_compress.cpp)
+set(CPRS_SRCS compress/zlib_compress.cpp compress/zstd_compress.cpp)
 # 所有源文件集合
 set(SRCS
         ${MMAP_SRCS}
@@ -46,7 +46,7 @@ target_include_directories(logger
 )
 
 # 设置平台相关的库链接
-target_link_libraries(logger PRIVATE ${LIBS} PUBLIC fmt)
+target_link_libraries(logger PRIVATE ${LIBS} PUBLIC fmt zlib libzstd_shared)
 
 # 可选：设置预处理宏（如果有 ENABLE_LOG 等）
 target_compile_definitions(logger PRIVATE ENABLE_LOG=1)

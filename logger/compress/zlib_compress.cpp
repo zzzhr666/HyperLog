@@ -24,7 +24,8 @@ static bool Compressed(const void* input, size_t size) {
     }
 
     auto magic_ptr = static_cast<uint16_t const*>(input);
-    if (*magic_ptr == 0x9c78 || *magic_ptr == 0xda78 || *magic_ptr == 0x5e78 || *magic_ptr == 0x0178) {
+    uInt magic = *magic_ptr;
+    if (magic == 0x9c78 ||magic == 0xda78 || magic == 0x5e78 || magic == 0x0178) {
         return true;
     }
     return false;

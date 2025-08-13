@@ -8,6 +8,8 @@
 #include <mutex>
 #include <thread>
 
+#include "internal_log.h"
+
 namespace logger::context {
 
 class ThreadPool {

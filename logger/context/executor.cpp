@@ -5,7 +5,7 @@
 // 构造，创建单线程线程池，初始化状态
 logger::context::Executor::ExecutorTimer::ExecutorTimer() {
     thread_pool_ = std::make_unique<ThreadPool>(1);
-    repeat_task_id_.store(0, std::memory_order_release);
+    repeat_task_id_.store(1, std::memory_order_release);
     running_.store(false, std::memory_order_release);
 }
 
@@ -55,6 +55,12 @@ void logger::context::Executor::ExecutorTimer::Run_() {
         // 获取最早的任务
         auto task_item = task_queue_.top();
 
+        if (std::lock_guard<std::mutex> set_lock(set_mutex_);
+            task_item.id != 0 && !repeat_task_set_.contains(task_item.id)) {
+            task_queue_.pop();
+            continue;
+        }
+
         // 计算任务时间差
         auto diff = std::chrono::duration_cast<std::chrono::microseconds>(
             task_item.time_point - std::chrono::high_resolution_clock::now()
@@ -62,14 +68,16 @@ void logger::context::Executor::ExecutorTimer::Run_() {
 
         if (diff.count() > 0) {
             // 任务时间未到，等待剩余时间
-            cv_.wait_for(lock, diff);
+            cv_.wait_until(lock, task_item.time_point, [this,&task_item] {
+                return !running_.load(std::memory_order_acquire) || (
+                           !task_queue_.empty() && task_queue_.top().time_point < task_item.time_point);
+            });
             continue;
-        } else {
-            // 时间到了，弹出任务并执行
-            task_queue_.pop();
-            lock.unlock();
-            task_item.task();
         }
+        // 时间到了，弹出任务并执行
+        task_queue_.pop();
+        lock.unlock();
+        task_item.task();
     }
 }
 
@@ -83,34 +91,36 @@ void logger::context::Executor::ExecutorTimer::PostDelayTask(Task task, const st
 }
 
 logger::context::RepeatTaskId logger::context::Executor::ExecutorTimer::GetNextRepeatId() {
-    return repeat_task_id_.fetch_add(1);
+    return repeat_task_id_.fetch_add(1, std::memory_order_relaxed);
 }
 
 logger::context::RepeatTaskId
 logger::context::Executor::ExecutorTimer::PostRepeatTask(Task task, const std::chrono::microseconds& t,
                                                          uint64_t repeat_num) {
     RepeatTaskId id = GetNextRepeatId();
-    repeat_task_set_.insert(id);
+    {
+        std::lock_guard<std::mutex> lock(set_mutex_);
+        repeat_task_set_.insert(id);
+    }
     PostRepeatTask_(std::move(task), t, id, repeat_num);
     return id;
 }
 
 void logger::context::Executor::ExecutorTimer::PostRepeatTask_(Task task, const std::chrono::microseconds& t,
                                                                RepeatTaskId id, uint64_t repeat_num) {
+    {
+        std::lock_guard<std::mutex> lock(set_mutex_);
+        //若id不存在，则代表该任务已经被取消
+        if (!repeat_task_set_.contains(id)) {
+            return;
+        }
 
-    //若id不存在，则代表该任务已经被取消
-    if (!repeat_task_set_.contains(id)) {
-        return;
+        //若执行完毕则清理set中的id
+        if (repeat_num == 0) {
+            repeat_task_set_.erase(id);
+            return;
+        }
     }
-
-
-    //若执行完毕则清理set中的id
-    if (repeat_num == 0) {
-        std::unique_lock<std::mutex> lock(mutex_);
-        repeat_task_set_.erase(id);
-        return;
-    }
-
 
     task();
 
@@ -128,6 +138,7 @@ void logger::context::Executor::ExecutorTimer::PostRepeatTask_(Task task, const 
 
 
 void logger::context::Executor::ExecutorTimer::CancelRepeatTask(RepeatTaskId id) {
+    std::lock_guard<std::mutex> lock(set_mutex_);
     repeat_task_set_.erase(id);
 }
 
@@ -151,7 +162,8 @@ logger::context::TaskRunnerTag logger::context::Executor::ExecutorContext::GetNe
     return i++;
 }
 
-logger::context::Executor::ExecutorContext::TaskRunner* logger::context::Executor::ExecutorContext::GetTaskRunner_(TaskRunnerTag const& tag) {
+logger::context::Executor::ExecutorContext::TaskRunner* logger::context::Executor::ExecutorContext::GetTaskRunner_(
+    TaskRunnerTag const& tag) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (tag_to_ptr_.contains(tag)) {
         return tag_to_ptr_[tag].get();
@@ -175,13 +187,6 @@ logger::context::TaskRunnerTag logger::context::Executor::AddTaskRunner(TaskRunn
 }
 
 
-
 void logger::context::Executor::CancelRepeatTask(TaskRunnerTag const& tag) {
     timer_->CancelRepeatTask(tag);
 }
-
-
-
-
-
-

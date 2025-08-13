@@ -32,7 +32,7 @@ bool logger::context::ThreadPool::Start() {
                 try {
                     task();
                 }catch (std::exception& e) {
-                    std::cerr << "Exception in task: " << e.what() << std::endl;
+                    LOG_ERROR("Exception in task: {}\n",e.what());
                 }
             }
         });

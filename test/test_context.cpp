@@ -1,109 +1,128 @@
-// test_executor.cpp
-
 #include <gtest/gtest.h>
 #include <atomic>
 #include <chrono>
 #include <thread>
+#include <vector>
+#include <future>
+#include <iostream>
 
 #include "context/context.h"
-#include "context/executor.h"
 #include "context/executor.h"
 
 using namespace logger::context;
 
-class ExecutorAdvancedTest : public ::testing::Test {
+class ExecutorComplexTest : public ::testing::Test {
 protected:
-    Executor executor_;
+    Executor* executor_;
     TaskRunnerTag runner_tag_;
 
     void SetUp() override {
-        runner_tag_ = executor_.AddTaskRunner(1);
+        executor_ = CONTEXT->GetExecutor();
+        runner_tag_ = CONTEXT->NewTaskRunner(1);
     }
 };
 
-// 测试复杂任务：带参数，返回值的任务投递
-TEST_F(ExecutorAdvancedTest, PostTaskWithReturnValue) {
-    auto fut = executor_.PostTask(runner_tag_, [](int a, int b) {
-        return a + b;
-    }, 10, 20);
+// 1. 测试等待过程中有更早任务到达能立即执行
+TEST_F(ExecutorComplexTest, EarlyTaskDuringWait) {
+    std::vector<int> execution_order;
 
-    EXPECT_EQ(fut.get(), 30);
-}
+    // 延迟任务 100ms
+    executor_->PostDelayTask(runner_tag_, [&]() {
+        execution_order.push_back(2);
+    }, std::chrono::milliseconds(100));
 
-// 测试多个任务并发投递，验证执行顺序及结果
-TEST_F(ExecutorAdvancedTest, MultipleConcurrentTasks) {
-    std::vector<std::future<int>> futures;
-    for (int i = 0; i < 10; ++i) {
-        futures.push_back(executor_.PostTask(runner_tag_, [i] {
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            return i * i;
-        }));
-    }
-
-    for (int i = 0; i < 10; ++i) {
-        EXPECT_EQ(futures[i].get(), i * i);
-    }
-}
-
-// 测试重复任务，累加计数，确认执行次数与预期一致
-TEST_F(ExecutorAdvancedTest, RepeatedTaskCounter) {
-    std::atomic<int> counter{0};
-    RepeatTaskId id = executor_.PostRepeatTask(runner_tag_, [&counter] {
-        ++counter;
-    }, std::chrono::milliseconds(20), 10);
-
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    EXPECT_EQ(counter.load(), 10);
-
-    executor_.CancelRepeatTask(id);
-}
-
-// 测试宏的正确使用：投递任务，等待空闲，重复任务
-TEST_F(ExecutorAdvancedTest, MacrosUsageTest) {
-    TaskRunnerTag tag = NEW_TASK_RUNNER(2);
-
-    std::atomic<int> counter{0};
-
-    // 使用宏POST_TASK投递任务
-    auto fut = POST_TASK(tag, [&counter]() {
-                         counter += 5;
-                         return counter.load();
-                         });
-
-    EXPECT_EQ(fut.get(), 5);
-
-    // 投递一个空任务，等待任务队列空闲
-    WAIT_TASK_IDLE(tag);
-
-    // 使用宏POST_REPEATED_TASK投递重复任务
-    RepeatTaskId rep_id = POST_REPEATED_TASK(tag, [&counter] {
-                                             ++counter;
-                                             }, std::chrono::milliseconds(10), 5);
-
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-
-    EXPECT_GE(counter.load(), 10); // 5 + 5次递增
-
-    executor_.CancelRepeatTask(rep_id);
-}
-
-// 测试延迟任务和重复任务混合
-TEST_F(ExecutorAdvancedTest, DelayAndRepeatedTasksMix) {
-    std::atomic<int> delayed_counter{0};
-    std::atomic<int> repeated_counter{0};
-
-    executor_.PostDelayTask(runner_tag_, [&delayed_counter] {
-        delayed_counter = 100;
-    }, std::chrono::milliseconds(50));
-
-    RepeatTaskId rep_id = executor_.PostRepeatTask(runner_tag_, [&repeated_counter]() {
-        ++repeated_counter;
-    }, std::chrono::milliseconds(20), 3);
+    // 10ms 后投递一个更早任务 20ms
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    executor_->PostDelayTask(runner_tag_, [&]() {
+        execution_order.push_back(1);
+    }, std::chrono::milliseconds(20));
 
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
-    EXPECT_EQ(delayed_counter.load(), 100);
-    EXPECT_EQ(repeated_counter.load(), 3);
+    ASSERT_EQ(execution_order.size(), 2);
+    EXPECT_EQ(execution_order[0], 1);
+    EXPECT_EQ(execution_order[1], 2);
+}
 
-    executor_.CancelRepeatTask(rep_id);
+// 2. 并发投递任务，检查线程安全和顺序
+TEST_F(ExecutorComplexTest, ConcurrentTasksOrder) {
+    std::atomic<int> counter{0};
+    std::vector<std::future<void>> futures;
+
+    for (int i = 0; i < 50; ++i) {
+        futures.push_back(executor_->PostTask(runner_tag_, [&counter, i]() {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            counter.fetch_add(i, std::memory_order_relaxed);
+        }));
+    }
+
+    for (auto &fut : futures) {
+        fut.get();
+    }
+
+    int expected = 0;
+    for (int i = 0; i < 50; ++i) expected += i;
+    EXPECT_EQ(counter.load(), expected);
+}
+
+// 3. 重复任务和延迟任务混合
+TEST_F(ExecutorComplexTest, RepeatAndDelayMix) {
+    std::atomic<int> counter{0};
+
+    RepeatTaskId rep_id = executor_->PostRepeatTask(runner_tag_, [&counter]() {
+        counter.fetch_add(2);
+    }, std::chrono::milliseconds(20), 5);
+
+    executor_->PostDelayTask(runner_tag_, [&counter]() {
+        counter.fetch_add(1);
+    }, std::chrono::milliseconds(50));
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+
+    EXPECT_EQ(counter.load(), 5*2 + 1); // 5 次重复任务 + 1 次延迟任务
+
+    executor_->CancelRepeatTask(rep_id);
+}
+
+// 4. 测试任务抛异常，保证不影响其他任务
+TEST_F(ExecutorComplexTest, TaskExceptionHandling) {
+    std::atomic<int> counter{0};
+
+    executor_->PostTask(runner_tag_, []() {
+        throw std::runtime_error("test exception");
+    });
+
+    executor_->PostTask(runner_tag_, [&counter]() {
+        counter.fetch_add(1);
+    }).get();
+
+    EXPECT_EQ(counter.load(), 1);
+}
+
+// 5. 多线程并发投递延迟和重复任务
+TEST_F(ExecutorComplexTest, MultiThreadMixedTasks) {
+    std::atomic<int> counter{0};
+
+    auto worker = [&](int thread_id) {
+        for (int i = 0; i < 5; ++i) {
+            executor_->PostDelayTask(runner_tag_, [&counter, thread_id, i]() {
+                counter.fetch_add(thread_id + i);
+            }, std::chrono::milliseconds(10 * i));
+        }
+
+        RepeatTaskId rep_id = executor_->PostRepeatTask(runner_tag_, [&counter]() {
+            counter.fetch_add(1);
+        }, std::chrono::milliseconds(5), 3);
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        executor_->CancelRepeatTask(rep_id);
+    };
+
+    std::thread t1(worker, 1);
+    std::thread t2(worker, 10);
+
+    t1.join();
+    t2.join();
+
+    EXPECT_GT(counter.load(), 0);
 }

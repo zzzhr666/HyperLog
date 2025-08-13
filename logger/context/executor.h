@@ -35,7 +35,7 @@ private:
 
             // 构造函数，初始化任务时间和函数，重复任务ID默认为0
             TaskItem(std::chrono::time_point<std::chrono::high_resolution_clock> tp, Task t)
-                : time_point(tp), task(std::move(t)), id(RepeatTaskId()) {
+                : time_point(tp), task(std::move(t)), id(0) {
             }
 
             TaskItem(std::chrono::time_point<std::chrono::high_resolution_clock> tp, Task t, RepeatTaskId id0)
@@ -72,6 +72,7 @@ private:
 
         std::atomic<RepeatTaskId> repeat_task_id_; // 重复任务ID生成器
         std::unordered_set<RepeatTaskId> repeat_task_set_; // 当前活跃的重复任务ID集合
+        std::mutex set_mutex_;
     };
 
     // 任务执行上下文，管理多个任务执行器（线程池）
