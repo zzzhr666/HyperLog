@@ -1,9 +1,70 @@
 #include "gtest/gtest.h"
 #include "compress/zlib_compress.h"
+#include "compress/zstd_compress.h"
 #include <iostream>
 #include <vector>
 
 using namespace logger::compress;
+
+class ZstdCompressTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        compressor = std::make_unique<ZstdCompress>();
+    }
+
+    void TearDown() override {
+        compressor.reset();
+    }
+
+    std::unique_ptr<ZstdCompress> compressor;
+};
+
+// 测试压缩和解压是否正确
+TEST_F(ZstdCompressTest, CompressDecompressCorrectness) {
+    std::string original = "Hello, Zstd compression test!";
+
+    // 压缩
+    compressor->ResetStream();
+    size_t bound = compressor->CompressBound(original.size());
+    std::vector<char> compressed(bound);
+    size_t compressed_size = compressor->Compress(
+        original.data(), original.size(), compressed.data(), compressed.size()
+        );
+
+    ASSERT_GT(compressed_size, 0); // 压缩后大小应该大于0
+
+    // 解压
+    std::string decompressed = compressor->Decompress(compressed.data(), compressed_size);
+
+    EXPECT_EQ(decompressed, original); // 解压后应该与原文一致
+}
+
+// 测试空数据解压返回空字符串
+TEST_F(ZstdCompressTest, DecompressEmptyInput) {
+    std::string decompressed = compressor->Decompress(nullptr, 0);
+    EXPECT_TRUE(decompressed.empty());
+
+    std::string data = "abc"; // 小于最小压缩长度
+    decompressed = compressor->Decompress(data.data(), data.size());
+    EXPECT_TRUE(decompressed.empty());
+}
+
+// 测试非压缩数据解压返回空字符串
+TEST_F(ZstdCompressTest, DecompressNonCompressedData) {
+    std::string nonCompressed = "this is not compressed data";
+    std::string decompressed = compressor->Decompress(nonCompressed.data(), nonCompressed.size());
+    EXPECT_TRUE(decompressed.empty());
+}
+
+// 测试压缩边界
+TEST_F(ZstdCompressTest, CompressBound) {
+    size_t bound1 = compressor->CompressBound(0);
+    size_t bound2 = compressor->CompressBound(1024);
+
+    EXPECT_GT(bound1, 0);
+    EXPECT_GT(bound2, 0);
+    EXPECT_GT(bound2, bound1);
+}
 
 // 测试空字符串压缩解压
 TEST(ZlibCompressTest, EmptyString) {
@@ -53,7 +114,8 @@ TEST(ZlibCompressTest, RepeatedCompression) {
     std::string input = "Repeat repeat repeat repeat repeat.";
     size_t input_size = input.size();
 
-    for (int i = 0; i < 5; ++i) { // 循环多次压缩解压
+    for (int i = 0; i < 5; ++i) {
+        // 循环多次压缩解压
         size_t max_output_size = compressor.CompressBound(input_size);
         std::vector<char> compressed(max_output_size);
 
@@ -61,7 +123,7 @@ TEST(ZlibCompressTest, RepeatedCompression) {
         std::string output = compressor.Decompress(compressed.data(), compressed_size);
 
         std::cout << "[DEBUG] Iteration " << i << ", compressed size: " << compressed_size
-                  << ", decompressed size: " << output.size() << std::endl;
+            << ", decompressed size: " << output.size() << std::endl;
 
         EXPECT_EQ(input, output);
     }
@@ -102,7 +164,8 @@ TEST(ZlibCompressTest, ChunkedCompression) {
         size_t max_output_size = compressor.CompressBound(current_chunk);
         std::vector<char> compressed(max_output_size);
 
-        size_t compressed_size = compressor.Compress(input.data() + i, current_chunk, compressed.data(), max_output_size);
+        size_t compressed_size = compressor.Compress(input.data() + i, current_chunk, compressed.data(),
+                                                     max_output_size);
         std::string output = compressor.Decompress(compressed.data(), compressed_size);
         total_output += output;
     }
