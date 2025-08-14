@@ -62,7 +62,6 @@ size_t logger::compress::ZstdCompress::Compress(const void* input, size_t input_
     }
 
     return output_buffer.pos; // 返回实际压缩长度
-
 }
 
 std::string logger::compress::ZstdCompress::Decompress(const void* data, size_t size) {
@@ -73,22 +72,21 @@ std::string logger::compress::ZstdCompress::Decompress(const void* data, size_t 
     ResetUncompressStream_();
 
     std::string output;
-    ZSTD_inBuffer input_buffer = {data,size,0};
+    ZSTD_inBuffer input_buffer = {data, size, 0};
 
-    std::vector<char>tmp_buffer(4096);
+    std::vector<char> tmp_buffer(4096);
     while (input_buffer.pos < input_buffer.size) {
-        ZSTD_outBuffer outputs_buffer= {static_cast<void*>(tmp_buffer.data()),tmp_buffer.size(),0};
-        size_t ret = ZSTD_decompressStream(dctx_.get(),&outputs_buffer,&input_buffer);
+        ZSTD_outBuffer outputs_buffer = {static_cast<void*>(tmp_buffer.data()), tmp_buffer.size(), 0};
+        size_t ret = ZSTD_decompressStream(dctx_.get(), &outputs_buffer, &input_buffer);
         if (ZSTD_isError(ret)) {
             return {};
         }
 
-        output.append(tmp_buffer.data(),outputs_buffer.pos);
+        output.append(tmp_buffer.data(), outputs_buffer.pos);
 
         if (ret == 0 && input_buffer.pos == input_buffer.size) {
             break;
         }
     }
     return output;
-
 }
