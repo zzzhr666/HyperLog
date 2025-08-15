@@ -17,7 +17,7 @@ set(FMT_SRCS formatter/default_formatter.cpp)
 set(SINKS_SRC sinks/console_sinks.cpp)
 set(CONTEXT_SRCS context/threadpool.cpp context/executor.cpp context/context.cpp)
 set(COMPRESS_SRCS compress/zlib_compress.cpp compress/zstd_compress.cpp)
-set(CRYPTO_SRCS crypto/crypto.cpp)
+set(CRYPTO_SRCS crypto/crypto.cpp crypto/aes_crypto.cpp)
 # 所有源文件集合
 set(SRCS
         ${MMAP_SRCS}
