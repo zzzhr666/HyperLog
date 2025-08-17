@@ -13,3 +13,8 @@ add_subdirectory(${THIRD_PARTY_DIR}/gtest)
 add_subdirectory(zlib)
 add_subdirectory(zstd/build/cmake)
 
+set(CRYPTOPP_BUILD_TESTING OFF CACHE BOOL "Disable Crypto++ tests" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Force Crypto++ as static" FORCE)
+set(CRYPTOPP_SOURCES "${THIRD_PARTY_DIR}/cryptopp/cryptopp" CACHE PATH "" FORCE)
+add_subdirectory(cryptopp)
+

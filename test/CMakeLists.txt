@@ -8,8 +8,9 @@ add_executable(mmap_test
 #        test_log_handle.cpp
 #        test_threadpool.cpp
 #        test_internal_log.cpp
-        test_context.cpp
+#        test_context.cpp
 #        test_compress.cpp
+        test_crypto.cpp
 )
 
 target_include_directories(mmap_test PRIVATE
