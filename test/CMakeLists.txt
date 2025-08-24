@@ -10,14 +10,17 @@ add_executable(mmap_test
 #        test_internal_log.cpp
 #        test_context.cpp
 #        test_compress.cpp
-        test_crypto.cpp
+#        test_crypto.cpp
+        test_protobuf.cpp
 )
 
 target_include_directories(mmap_test PRIVATE
         ${PROJECT_SOURCE_DIR}/logger
 )
 
-target_link_libraries(mmap_test PRIVATE gtest gtest_main logger Threads::Threads zlib libzstd_shared)
+target_link_libraries(mmap_test PRIVATE gtest gtest_main logger Threads::Threads zlib libzstd_shared protobuf::libprotobuf
+        protobuf::libprotobuf-lite
+)
 target_compile_definitions(mmap_test PRIVATE INTERNAL_LOG=true)
 
 add_test(NAME mmap_test COMMAND mmap_test)

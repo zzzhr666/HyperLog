@@ -7,7 +7,7 @@
 #include "cryptopp/osrng.h"
 #include "cryptopp/hex.h"
 
-#include <internal_log.h>
+#include "internal_log.h"
 
 // 生成随机二进制 AES key（16 字节）
 std::string logger::crypto::AesCrypto::GenerateKey() {
@@ -33,6 +33,8 @@ logger::crypto::AesCrypto::AesCrypto(std::string key)
 // 加密，前置随机 IV
 void logger::crypto::AesCrypto::Encrypt(const void* input, size_t input_size, std::string& output) {
     const std::string iv = GenerateIv();
+    LOG_INFO("encrypt shared key: {}", BinaryKeyToHex(key_));
+    LOG_INFO("encrypt iv:{}", BinaryKeyToHex(iv));
     output.clear();
     output.reserve(CryptoPP::AES::BLOCKSIZE + input_size + 16);
     output.append(iv); // IV 前置
@@ -44,6 +46,7 @@ void logger::crypto::AesCrypto::Encrypt(const void* input, size_t input_size, st
     CryptoPP::StreamTransformationFilter stf_encryptor(cbc_encryption, new CryptoPP::StringSink(output));
     stf_encryptor.Put(static_cast<const CryptoPP::byte*>(input), input_size);
     stf_encryptor.MessageEnd();
+    LOG_INFO("after encrypt: {}", BinaryKeyToHex(output));
 }
 
 // 解密，从前 16 字节提取 IV
@@ -52,9 +55,16 @@ void logger::crypto::AesCrypto::Decrypt(const void* input, size_t input_size, st
         return;
     }
 
+
+
     std::string iv(static_cast<const char*>(input), CryptoPP::AES::BLOCKSIZE);
+    LOG_INFO("Decrypt shared key: {}",BinaryKeyToHex(key_));
+    LOG_INFO("Decrypt iv:{}", BinaryKeyToHex(iv));
+    LOG_INFO("before decrypt: {}", BinaryKeyToHex(std::string(reinterpret_cast<const char*>(input),input_size)));
+
     const auto* secret_text = static_cast<const CryptoPP::byte*>(input) + CryptoPP::AES::BLOCKSIZE;
     input_size -= CryptoPP::AES::BLOCKSIZE;
+
 
     CryptoPP::AES::Decryption decryption(reinterpret_cast<const CryptoPP::byte*>(key_.data()), key_.size());
     CryptoPP::CBC_Mode_ExternalCipher::Decryption cbc_decryption(

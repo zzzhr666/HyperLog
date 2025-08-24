@@ -28,6 +28,7 @@ void internal_log(logger::LogLevel level,
                    location.file_name(), location.line(),
                    logger::GetProcessId(), logger::GetThreadId(),
                    msg);
+        fflush(stdout);
     }
 }
 

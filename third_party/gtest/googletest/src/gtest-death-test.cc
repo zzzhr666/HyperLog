@@ -694,7 +694,7 @@ class WindowsDeathTest : public DeathTestImpl {
   // Event the child process uses to signal the parent that it has
   // acquired the handle to the write end of the pipe. After seeing this
   // event the parent can release its own handles to make sure its
-  // ReadFile() calls return when the child terminates.
+  // ReadFile_() calls return when the child terminates.
   AutoHandle event_handle_;
 };
 

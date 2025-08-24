@@ -1,0 +1,10 @@
+prefix=/mnt/e/zhr/ClionProjects/hyperlog/third_party/install
+exec_prefix=/mnt/e/zhr/ClionProjects/hyperlog/third_party/install
+libdir=/mnt/e/zhr/ClionProjects/hyperlog/third_party/install/lib
+includedir=/mnt/e/zhr/ClionProjects/hyperlog/third_party/install/include
+
+Name: Protocol Buffers
+Description: Google's Data Interchange Format
+Version: 33.0.0
+Libs: -L${libdir} -lupb 
+Cflags: -I${includedir}
