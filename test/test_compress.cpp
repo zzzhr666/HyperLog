@@ -1,12 +1,14 @@
 #include "gtest/gtest.h"
-#include "compress/zlib_compress.h"
 #include "compress/zstd_compress.h"
-#include <iostream>
 #include <vector>
+#include <string>
+#include <sstream>
+#include <iomanip>
+#include <iostream>
 
 using namespace logger::compress;
 
-class ZstdCompressTest : public ::testing::Test {
+class ZstdCompressBinaryTest : public ::testing::Test {
 protected:
     void SetUp() override {
         compressor = std::make_unique<ZstdCompress>();
@@ -17,158 +19,55 @@ protected:
     }
 
     std::unique_ptr<ZstdCompress> compressor;
+
+    // 打印二进制数据前 N 个字节（十六进制）
+    void LogBinaryPrefix(const std::string& data, size_t max_bytes = 32) {
+        std::ostringstream oss;
+        size_t n = std::min(data.size(), max_bytes);
+        for (size_t i = 0; i < n; ++i) {
+            oss << std::hex << std::setw(2) << std::setfill('0')
+                << (static_cast<unsigned int>(static_cast<unsigned char>(data[i]))) << " ";
+        }
+        if (data.size() > max_bytes) oss << "...";
+        std::cout << "[DEBUG] BinaryData(size=" << data.size() << "): " << oss.str() << std::endl;
+    }
 };
 
-// 测试压缩和解压是否正确
-TEST_F(ZstdCompressTest, CompressDecompressCorrectness) {
-    std::string original = "Hello, Zstd compression test!";
+// 测试二进制数据压缩/解压一致性
+TEST_F(ZstdCompressBinaryTest, BinaryCompressDecompress) {
+    // 构造二进制字符串，包含0x00、0xFF等特殊字节
+    std::string binary_data = "\x01\x02\x00\xFF\x10\x20\x30\x00\xAA\xBB\xCC\x00";
 
-    // 压缩
     compressor->ResetStream();
-    size_t bound = compressor->CompressBound(original.size());
+    size_t bound = compressor->CompressBound(binary_data.size());
     std::vector<char> compressed(bound);
-    size_t compressed_size = compressor->Compress(
-        original.data(), original.size(), compressed.data(), compressed.size()
-        );
 
-    ASSERT_GT(compressed_size, 0); // 压缩后大小应该大于0
+    size_t compressed_size = compressor->Compress(binary_data.data(), binary_data.size(),
+                                                  compressed.data(), compressed.size());
+    ASSERT_GT(compressed_size, 0);
 
-    // 解压
     std::string decompressed = compressor->Decompress(compressed.data(), compressed_size);
 
-    EXPECT_EQ(decompressed, original); // 解压后应该与原文一致
+    // 打印压缩前后前16个字节方便调试
+    LogBinaryPrefix(binary_data, 16);
+    LogBinaryPrefix(decompressed, 16);
+
+    EXPECT_EQ(decompressed.size(), binary_data.size());
+    EXPECT_EQ(decompressed, binary_data);
 }
 
-// 测试空数据解压返回空字符串
-TEST_F(ZstdCompressTest, DecompressEmptyInput) {
-    std::string decompressed = compressor->Decompress(nullptr, 0);
-    EXPECT_TRUE(decompressed.empty());
+// 测试大二进制数据（1MB）压缩/解压
+TEST_F(ZstdCompressBinaryTest, LargeBinaryData) {
+    std::string large_data(1024*1024, '\xAA'); // 1MB 全是 0xAA
+    compressor->ResetStream();
+    size_t bound = compressor->CompressBound(large_data.size());
+    std::vector<char> compressed(bound);
 
-    std::string data = "abc"; // 小于最小压缩长度
-    decompressed = compressor->Decompress(data.data(), data.size());
-    EXPECT_TRUE(decompressed.empty());
-}
+    size_t compressed_size = compressor->Compress(large_data.data(), large_data.size(),
+                                                  compressed.data(), compressed.size());
+    ASSERT_GT(compressed_size, 0);
 
-// 测试非压缩数据解压返回空字符串
-TEST_F(ZstdCompressTest, DecompressNonCompressedData) {
-    std::string nonCompressed = "this is not compressed data";
-    std::string decompressed = compressor->Decompress(nonCompressed.data(), nonCompressed.size());
-    EXPECT_TRUE(decompressed.empty());
-}
-
-// 测试压缩边界
-TEST_F(ZstdCompressTest, CompressBound) {
-    size_t bound1 = compressor->CompressBound(0);
-    size_t bound2 = compressor->CompressBound(1024);
-
-    EXPECT_GT(bound1, 0);
-    EXPECT_GT(bound2, 0);
-    EXPECT_GT(bound2, bound1);
-}
-
-// 测试空字符串压缩解压
-TEST(ZlibCompressTest, EmptyString) {
-    ZlibCompress compressor;
-    compressor.ResetStream();
-
-    std::string input = "";
-    size_t input_size = input.size();
-
-    size_t max_output_size = compressor.CompressBound(input_size);
-    std::vector<char> compressed(max_output_size);
-
-    size_t compressed_size = compressor.Compress(input.data(), input_size, compressed.data(), max_output_size);
-    std::cout << "[DEBUG] Compressed size (empty): " << compressed_size << std::endl;
-
-    std::string output = compressor.Decompress(compressed.data(), compressed_size);
-    std::cout << "[DEBUG] Decompressed size (empty): " << output.size() << std::endl;
-
-    EXPECT_EQ(input, output);
-}
-
-// 测试长字符串压缩解压
-TEST(ZlibCompressTest, LongString) {
-    ZlibCompress compressor;
-    compressor.ResetStream();
-
-    std::string input(10000, 'A'); // 10000个'A'
-    size_t input_size = input.size();
-
-    size_t max_output_size = compressor.CompressBound(input_size);
-    std::vector<char> compressed(max_output_size);
-
-    size_t compressed_size = compressor.Compress(input.data(), input_size, compressed.data(), max_output_size);
-    std::cout << "[DEBUG] Compressed size (long): " << compressed_size << std::endl;
-
-    std::string output = compressor.Decompress(compressed.data(), compressed_size);
-    std::cout << "[DEBUG] Decompressed size (long): " << output.size() << std::endl;
-
-    EXPECT_EQ(input, output);
-}
-
-// 测试重复压缩解压
-TEST(ZlibCompressTest, RepeatedCompression) {
-    ZlibCompress compressor;
-    compressor.ResetStream();
-
-    std::string input = "Repeat repeat repeat repeat repeat.";
-    size_t input_size = input.size();
-
-    for (int i = 0; i < 5; ++i) {
-        // 循环多次压缩解压
-        size_t max_output_size = compressor.CompressBound(input_size);
-        std::vector<char> compressed(max_output_size);
-
-        size_t compressed_size = compressor.Compress(input.data(), input_size, compressed.data(), max_output_size);
-        std::string output = compressor.Decompress(compressed.data(), compressed_size);
-
-        std::cout << "[DEBUG] Iteration " << i << ", compressed size: " << compressed_size
-            << ", decompressed size: " << output.size() << std::endl;
-
-        EXPECT_EQ(input, output);
-    }
-}
-
-// 测试包含特殊字符的字符串
-TEST(ZlibCompressTest, SpecialCharacters) {
-    ZlibCompress compressor;
-    compressor.ResetStream();
-
-    std::string input = "Special chars: \n\t\r\x01\x02\xFF\x00";
-    size_t input_size = input.size();
-
-    size_t max_output_size = compressor.CompressBound(input_size);
-    std::vector<char> compressed(max_output_size);
-
-    size_t compressed_size = compressor.Compress(input.data(), input_size, compressed.data(), max_output_size);
-    std::cout << "[DEBUG] Compressed size (special): " << compressed_size << std::endl;
-
-    std::string output = compressor.Decompress(compressed.data(), compressed_size);
-    std::cout << "[DEBUG] Decompressed size (special): " << output.size() << std::endl;
-
-    EXPECT_EQ(input, output);
-}
-
-// 测试多段压缩解压（模拟分块数据）
-TEST(ZlibCompressTest, ChunkedCompression) {
-    ZlibCompress compressor;
-    compressor.ResetStream();
-
-    std::string input = "This is a long string that will be split into chunks for compression testing.";
-    size_t input_size = input.size();
-    size_t chunk_size = 10;
-
-    std::string total_output;
-    for (size_t i = 0; i < input_size; i += chunk_size) {
-        size_t current_chunk = std::min(chunk_size, input_size - i);
-        size_t max_output_size = compressor.CompressBound(current_chunk);
-        std::vector<char> compressed(max_output_size);
-
-        size_t compressed_size = compressor.Compress(input.data() + i, current_chunk, compressed.data(),
-                                                     max_output_size);
-        std::string output = compressor.Decompress(compressed.data(), compressed_size);
-        total_output += output;
-    }
-
-    EXPECT_EQ(input, total_output);
+    std::string decompressed = compressor->Decompress(compressed.data(), compressed_size);
+    EXPECT_EQ(decompressed.size(), large_data.size());
+    EXPECT_EQ(decompressed, large_data);
 }

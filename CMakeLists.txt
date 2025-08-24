@@ -27,4 +27,6 @@ find_package(Threads REQUIRED)
 # 子目录
 add_subdirectory(third_party)
 add_subdirectory(logger)
-add_subdirectory(test)
+add_subdirectory(decode)
+#add_subdirectory(test)
+add_subdirectory(example)

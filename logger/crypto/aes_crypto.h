@@ -60,7 +60,7 @@ public:
      * @brief 获取当前 AES key 的十六进制表示
      * @return Hex 编码的 key 字符串（仅用于展示或存储）
      */
-    std::string GetKeyHex() const;
+    [[nodiscard]] std::string GetKeyHex() const;
 
     void SetKey(const std::string& key);
 

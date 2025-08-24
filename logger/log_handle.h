@@ -12,6 +12,7 @@
 #include "log_msg.h"
 #include "formatter/formatter.h"
 #include "sinks/sinks.h"
+#include "internal_log.h"
 
 namespace logger {
 class LogSink;
@@ -22,7 +23,7 @@ class LogHandle {
 public:
     explicit LogHandle(SinkPtr sink);
 
-    explicit LogHandle(SinkPtrList sinks);
+    LogHandle(SinkPtrList sinks);
 
     template <typename It>
     LogHandle(It begin, It end)

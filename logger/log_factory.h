@@ -7,11 +7,12 @@
 namespace logger {
 
     class LogFactory {
+    public:
         static LogFactory& GetInstance();
 
-        VariadicLogHandle* GetLogHandle();
+        [[nodiscard]] VariadicLogHandle* GetLogHandle() const;
 
-        void SetLogHandle(std::shared_ptr<VariadicLogHandle> log_handle);
+        void SetLogHandle(const std::shared_ptr<VariadicLogHandle>& log_handle);
 
     private:
         LogFactory() = default;

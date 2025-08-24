@@ -9,7 +9,7 @@ logger::LogHandle::LogHandle(SinkPtr sink)
 logger::LogHandle::LogHandle(SinkPtrList sinks)
     : log_level_(LogLevel::kInfo) {
     for (auto& sink : sinks) {
-        sinks_.push_back(std::move(sink));
+        sinks_.push_back(sink);
     }
 }
 
@@ -26,12 +26,13 @@ bool logger::LogHandle::ShouldLog(LogLevel level) const noexcept {
 }
 
 void logger::LogHandle::Log_(LogMessage const& msg) {
-    for (auto& sink : sinks_) {
+    for (const auto& sink : sinks_) {
         sink->Log(msg);
     }
 }
 
 void logger::LogHandle::Log(LogLevel level,  std::string_view message,SourceLocation loc) {
+    LOG_INFO("LogLevel:{}",LevelStrings[static_cast<int>(level)]);
     if (ShouldLog(level)) {
         LogMessage msg(level, message, loc);
         Log_(msg);
